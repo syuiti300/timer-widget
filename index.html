@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <title>Timer Widget</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@500;600&display=swap" rel="stylesheet">
+        <style>
+            *,
+            ::before,
+            ::after {
+                padding: 0;
+                margin: 0;
+                box-sizing: border-box;
+            }
+
+            body {
+                padding: 50px;
+                font-family: "Inter", "Noto Sans JP", sans-serif;
+                
+            }
+
+            button,
+            input,
+            select,
+            textarea {
+                font-family: "Inter", "Noto Sans JP", sans-serif;
+            }
+            
+            .card {
+                width: 300px;
+                height: 370px;
+                background-color: #354454;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                border-radius: 20px;
+            }
+
+            .card {
+                width: 300px;
+                height: 370px;
+                background-color: #354454;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                border-radius: 20px;
+                
+            }
+
+            .card.is-ringing {
+                animation: timer-pulse 1.2s ease-in-out 3;
+            }
+
+            @keyframes timer-pulse {
+                0%, 100%  {
+                    background-color: #354454;
+                }
+                50% {
+                    background-color: rgba(95, 112, 130, 0.99);
+                }
+            }
+
+
+            .mode-bar {
+                --count: 3;
+                --active-index: 2;
+                --ease: cubic-bezier(0.22,1,0.36,1);
+                position: relative;
+                display: grid;
+                grid-template-columns: repeat(3,1fr);
+                border-radius: 100px;
+                background-color: rgba(95, 112, 130, 0.5);
+                width: 255px;
+                height: 35px;
+                margin-top: 20px;
+                
+            }
+
+            .tab-indicater {
+                position: absolute;
+                width: 85px;
+                height: 35px;
+                padding: 3px ;
+                transform: translateX(calc(var(--active-index) * 100%));
+                transition: transform 0.30s var(--ease);
+                
+            }
+
+            .tab-indicater-inner {
+                background-color: #eeeeee;
+                border-radius: 100px;
+                width: 100%;
+                height: 100%;
+                
+            }
+
+            .mode-button {
+                position: relative;
+                z-index: 1;
+                border: 0;
+                background: transparent;
+                font-size: 12px;
+                color: #eeeeee;
+            }
+
+            .mode-button[aria-selected="true"] {
+                color: #354454;
+            }
+
+            .time-area {
+                display: flex;
+                font-size: 58px;
+                margin-top: 45px;
+                color: #eeeeee;
+                align-items: center;
+                gap: 1px;
+                font-variant-numeric: tabular-nums;
+                
+            }
+
+            .colon {
+                margin-bottom: 8px;
+                font-size: 40px;
+                
+            }
+
+            .progress-bar {
+                width: 240px;
+                height: 5px;
+                background-color: rgba(95, 112, 130, 0.5);
+                border-radius: 10px;
+                margin-top: 40px;
+                display: flex;
+                justify-content: flex-end;
+
+            }
+
+            .progress-inner {
+                width: 100%;
+                height: 5px;
+                background-color: #eeeeee;
+                border-radius: 10px;
+                
+            }
+
+            .timeoperation {
+                display: flex;
+                gap: 10px;
+                margin-top: 30px;
+            }
+            
+            .timeoperation button {
+                width: 100px;
+                height: 35px;
+                border: 1px solid rgba(95, 112, 130, 0.5);
+                border-radius: 5px;
+                background: transparent;
+                font-size: 18px;
+                padding: 0;
+                color: #eeeeee;
+                line-height: 1;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                transition: transform 10ms ease, box-shadow 10ms ease;
+            }
+
+            .timeoperation button:not(:disabled):active {
+                transform: translateY(0.3px) scale(0.99);
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+                
+            }
+
+            .operation-area {
+                display: flex;
+                gap: 22px;
+                margin-top: 15px;
+                align-items: center;
+            }
+
+            .reset-button {
+                color: #eeeeee;
+                background-color: rgba(95, 112, 130, 0.2);
+                border: 2px solid rgba(95, 112, 130, 0.5);
+                width: 55px;
+                height: 55px;
+                border-radius: 100px;
+                font-size: 30px;
+                font-weight: bold;
+                transition: transform 10ms ease, box-shadow 10ms ease;
+            }
+
+             .reset-button:active {
+                transform: scale(0.98);
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+             }
+
+            .start-stop-button {
+                width: 130px;
+                height: 50px;
+                background-color: #eeeeee;
+                border: 2px solid #eeeeee;
+                border-radius: 100px;
+                color: #354454;
+                font-size: 20px;
+                font-weight: bold;
+                transition: transform 10ms ease, box-shadow 10ms ease;
+            }
+
+            .start-stop-button.stop-mode {
+                background-color: #354454;
+                color: #eeeeee;
+            }
+
+            .start-stop-button:active {
+                transform: translateY(0.3px) scale(0.99);
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+            }
+        </style>
+    </head>
+    <body>
+        <div class="card">
+            <div class="mode-bar">
+                <span class="tab-indicater" aria-hidden="true"><div class="tab-indicater-inner"></div></span>
+                <button type="button" class="mode-button" role="tab" aria-selected="false" data-mode="pomodoro">Pomodoro</button> 
+                <button type="button" class="mode-button" role="tab" aria-selected="false" data-mode="countup">Count up</button> 
+                <button type="button" class="mode-button" role="tab" aria-selected="true" data-mode="countdown">Count down</button> 
+            </div>
+            <div class="time-area">
+                <div id="h" class="h"></div>
+                <span class="colon">:</span>
+                <div id="m" class="m"></div>
+                <span class="colon">:</span>
+                <div id="s" class="s"></div>
+            </div>
+            <div class="progress-bar"><div class="progress-inner"></div></div>
+            <div class="timeoperation">
+                <button type="button" id="minus"></button>
+                <button type="button" id="plus"></button>
+            </div>
+            <div class="operation-area">
+                <button type="button" id="reset" class="reset-button">↺</button>
+                <button type="button" id="start_stop" class="start-stop-button"></button>
+            </div>
+        </div>
+        <script>
+            /*_____________________________モード切替________________________________*/
+            const modeBar = document.querySelector(".mode-bar")
+            const modeButtons = [...modeBar.querySelectorAll(".mode-button")];
+            const modeList = ["pomodoro", "countup", "countdown"];
+            
+            let timerMode = "countdown";
+            modeBar.addEventListener("click", (e) => {
+                const whichBtn = e.target.closest(".mode-button");
+                if (!whichBtn) return;
+                
+                const whichMode = whichBtn.dataset.mode;
+                if (whichMode===timerMode) return;
+                
+                timerMode = whichMode;
+                const index = modeList.indexOf(whichMode);
+                if (index === -1) return;
+                
+                modeBar.style.setProperty("--active-index", index);
+                modeButtons.forEach((btn, i) => {
+                    btn.setAttribute("aria-selected", i===index ? "true" : "false");
+                }); 
+                updateButtonsByMode(whichMode)///モード切替とモード切替によるボタン切り替えをつなぐ///
+                modeChangeReset();
+                
+            });
+            /*_______________________________________________________________________*/
+
+            /*________________________________時間表示________________________________*/
+
+            let displaySec = 0;
+            const h = document.querySelector("#h");
+            const m = document.querySelector("#m");
+            const s = document.querySelector("#s");
+
+            const renderTimer = () => {
+                const hours = Math.floor(displaySec / 3600);
+                const minutes = Math.floor((displaySec % 3600) / 60);
+                const seconds = displaySec % 60;
+
+                h.textContent = String(hours).padStart(2, "0");
+                m.textContent = String(minutes).padStart(2, "0");
+                s.textContent = String(seconds).padStart(2, "0");
+            }
+
+            
+            /*______________________________________________________________________*/
+
+            /*______________________モード切替によるボタン切り替え_______________________*/
+
+            const leftBtn = document.querySelector("#minus");
+            const rightBtn = document.querySelector("#plus");
+            
+            
+            const updateButtonsByMode = (mode) => {
+                if (mode === "pomodoro") {
+                    leftBtn.textContent = "25min";
+                    rightBtn.textContent = "5min";
+                    leftBtn.disabled = false;
+                    rightBtn.disabled = false;
+                    
+
+                } else if (mode === "countup") {
+                    leftBtn.textContent = "-";
+                    rightBtn.textContent = "+";
+                    leftBtn.disabled = true;
+                    rightBtn.disabled = true;
+                    
+
+                } else if (mode === "countdown") {
+                    leftBtn.textContent = "-";
+                    rightBtn.textContent = "+";
+                    leftBtn.disabled = false;
+                    rightBtn.disabled = false;
+                    
+                }
+            }
+            
+            /*______________________________________________________________________*/
+
+            /*_______________________________ボタン操作_______________________________*/
+            
+            leftBtn.addEventListener("click", () => {
+                if (isRunning === false) {
+                    modeChangeReset2();
+                    if (timerMode === "pomodoro") {
+                        displaySec = 25*60
+                        
+                        pomodoroNextState = 5*60;
+                    }
+                    renderTimer();
+                } else {
+                    leftBtn.disabled = true;
+                }
+            });
+
+             rightBtn.addEventListener("click", () => {
+                if (isRunning === false) {
+                    modeChangeReset2();
+                    if (timerMode === "pomodoro") {
+                        displaySec = 5*60
+                        
+                        pomodoroNextState = 25*60;
+                    }
+                    renderTimer();
+                } else {
+                    rightBtn.disabled = true;
+                }
+                
+            });
+
+            const resetBtn = document.querySelector("#reset");
+
+            resetBtn.addEventListener("click", () => {
+                
+                modeChangeReset();
+            });
+
+            /*______________________________________________________________________*/
+
+            /*_______________________________アラーム音______________________________*/
+
+            const timerCard = document.querySelector(".card")
+            
+            let _timerAudioCtx, _timerNodes = [], _ringTimerId;
+
+            async function playBeep() {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return;
+                _timerAudioCtx = _timerAudioCtx || new Ctx();
+                if (_timerAudioCtx.state === "suspended") {
+                    try {
+                        await _timerAudioCtx.resume();
+                    } catch {
+                        return;
+                    }
+                }
+                stopBeep();
+                timerCard.classList.add("is-ringing");
+
+                const base = _timerAudioCtx.currentTime + 0.05;
+                [0, 1.2, 2.4].forEach((offset) => {
+                    [[440, 0, 0.25, 0.5], [659.25, 0.18, 0.5, 0.5]].forEach(([f, d, len, vol]) => {
+                        const o = _timerAudioCtx.createOscillator();
+                        const g = _timerAudioCtx.createGain();
+                        const t = base + offset + d;
+                        o.type = "sine";
+                        o.frequency.setValueAtTime(f, t);
+                        g.gain.setValueAtTime(0.0001, t);
+                        g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+                        g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+                        o.connect(g).connect(_timerAudioCtx.destination);
+                        o.start(t);
+                        o.stop(t + len + 0.04);
+                        _timerNodes.push({ o, g });
+                    });
+                });
+
+                clearTimeout(_ringTimerId);
+                _ringTimerId = setTimeout(() => {
+                    timerCard.classList.remove("is-ringing");
+                }, 3700);
+            }
+            function stopBeep() {
+                clearTimeout(_ringTimerId);
+                const now = _timerAudioCtx ? _timerAudioCtx.currentTime : 0;
+                _timerNodes.forEach(({ o, g }) => {
+                    try {
+                    g.gain.cancelScheduledValues(now);
+                    g.gain.setValueAtTime(0.0001, now);
+                    o.stop();
+                    o.disconnect();
+                    g.disconnect();
+                    } catch {}
+                });
+                _timerNodes = [];
+                timerCard.classList.remove("is-ringing");
+            }
+           
+
+            /*_____________________________________________________________________*/
+
+            /*____________________スタートボタンが押された時の処理___________________*/
+
+            const startBtn = document.querySelector("#start_stop")
+            let timerId = null;
+            let isRunning = false;
+
+            const start = () => {
+                startBtn.textContent = "stop";
+                startBtn.classList.add("stop-mode")
+                if (!totalSec) {
+                    totalSec = displaySec;
+                }
+                renderProgress();
+
+            };
+
+            const finish = () => {
+                clearInterval(timerId);
+                timerId = null;
+                playBeep();
+                isRunning = false;
+                startBtn.textContent = "start";
+                startBtn.classList.remove("stop-mode")
+                displaySecReset();
+                renderTimer();
+                updateButtonsByMode(timerMode);
+                totalSec = null;
+                renderProgress();
+                
+            };
+
+            startBtn.addEventListener("click", () => {
+                if (!isRunning) {
+                    if ((timerMode === "pomodoro" || timerMode === "countdown" ) && displaySec !== 0) {
+                        isRunning = true;
+                        start();
+                        leftBtn.disabled = true;
+                        rightBtn.disabled = true;
+                        timerId = setInterval(() => {
+                            displaySec = Math.max(0, displaySec-1)
+                            renderTimer();
+                            renderProgress();
+                            if (displaySec <= 0) {
+                                finish();
+                            }
+                        }, 1000);
+                    } else if (timerMode === "countup") {
+                        isRunning = true;
+                        start();
+
+                        timerId = setInterval(() => {
+                            displaySec = Math.min(99*3600, displaySec+1)
+                            renderTimer();
+                            
+                        }, 1000);
+                    }
+                } else {
+                    
+                    clearInterval(timerId);
+                    timerId = null;
+                    isRunning = false;
+                    startBtn.textContent = "start";
+                    startBtn.classList.remove("stop-mode")
+                    updateButtonsByMode(timerMode)
+
+                    
+                }
+            });
+
+
+            /*_______________________________________________________________________*/
+
+            /*_________________ポモドーロを踏まえたdispla]ySecリセット_________________*/
+
+            let pomodoroNextState = 25*60;
+            
+            const displaySecReset = () => {
+                if (timerMode === "countup" || timerMode === "countdown") {
+                    displaySec = 0
+                } else {
+                    displaySec = pomodoroNextState;
+                    pomodoroNextState = (pomodoroNextState === 25*60) ? 5*60 : 25*60;
+                    
+                }
+            }
+
+            /*_______________________________________________________________________*/
+
+            /*______________________________長押しで加速_____________________________*/
+
+            let holdTimer = null;
+            let repeatTimer = null;
+
+            const startHold = (btn, delta) => {
+                stopHold();
+                if (isRunning || timerMode !== "countdown") return;
+                modeChangeReset2();
+
+                if (btn === rightBtn) {
+                    displaySec = Math.min(356400, displaySec + delta);
+                    renderTimer();
+
+                    holdTimer = setTimeout(() => {
+                    repeatTimer = setInterval(() => {
+                            displaySec = Math.min(356400, displaySec + delta);
+                            renderTimer();
+                        }, 70);
+                    }, 750);
+                
+                } else {
+                    displaySec = Math.max(0, displaySec + delta);
+                    renderTimer();
+
+                    holdTimer = setTimeout(() => {
+                    repeatTimer = setInterval(() => {
+                            displaySec = Math.max(0, displaySec + delta);
+                            renderTimer();
+                        }, 70);
+                    }, 750);
+                }
+            }
+
+            const stopHold = () => {
+                clearTimeout(holdTimer);
+                clearTimeout(repeatTimer);
+            }
+
+            [leftBtn, rightBtn].forEach((btn) => {
+                const delta = btn === rightBtn ? 3 : -60;
+                btn.addEventListener("pointerdown", () => {
+                    if (timerMode === "countdown") startHold(btn, delta);
+                });
+                ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => {
+                    btn.addEventListener(ev, stopHold);
+                });
+            });
+
+            /*______________________________________________________________________*/
+
+            /*______________________________プログレスバー___________________________*/
+
+            const progressBar = document.querySelector(".progress-inner");
+            let totalSec = null;
+
+            const renderProgress = () => {
+                if (totalSec && timerMode !== "countup") {
+                    const ratio = (displaySec / totalSec) * 100 ;
+                    progressBar.style.width = `${ratio}%`;
+                } else {
+                    progressBar.style.width = "0%";
+                }
+                
+            };
+
+
+
+
+
+
+
+
+            /*________________モード切替時・リセットが押されたときの初期設定____________*/
+            const modeChangeReset = () => {
+                clearInterval(timerId);
+                timerId = null;
+                pomodoroNextState = 25*60;
+                displaySecReset();
+                renderTimer();
+                stopBeep();
+                startBtn.textContent = "start";
+                startBtn.classList.remove("stop-mode")
+                isRunning = false;
+                updateButtonsByMode(timerMode);
+                totalSec = null;
+                renderProgress();
+            }
+
+            const modeChangeReset2 = () => {
+                clearInterval(timerId);
+                timerId = null;
+                pomodoroNextState = 25*60;
+                renderTimer();
+                stopBeep();
+                startBtn.textContent = "start";
+                startBtn.classList.remove("stop-mode")
+                isRunning = false;
+                updateButtonsByMode(timerMode);
+                totalSec = null;
+                renderProgress();
+            }
+
+
+
+
+
+
+            /*_______________________________初期設定_______________________________*/
+            renderTimer();
+            updateButtonsByMode(timerMode);
+            startBtn.textContent = "start";
+            totalSec = null;
+            renderProgress();
+            
+
+        
+
+        </script>
+    </body>
+</html>
